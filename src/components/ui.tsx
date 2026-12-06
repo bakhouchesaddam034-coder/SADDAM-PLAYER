@@ -256,7 +256,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
 export function KeyHelpBar() {
   const { t } = useI18n();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-white/10 bg-black/80 px-4 py-2 text-[11px] text-white/70 backdrop-blur">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-white/10 bg-black/80 px-4 py-2 text-[11px] text-white/70 backdrop-blur md:flex">
       <span className="flex items-center gap-1"><kbd className="rounded border border-white/25 bg-white/10 px-1.5">←</kbd><kbd className="rounded border border-white/25 bg-white/10 px-1.5">→</kbd> {t("keyCats")} / {t("keyItems")}</span>
       <span className="flex items-center gap-1"><kbd className="rounded border border-white/25 bg-white/10 px-1.5">OK</kbd> {t("keyOpen")}</span>
       <span className="flex items-center gap-1"><kbd className="rounded border border-white/25 bg-white/10 px-1.5">⏎</kbd> {t("play")}</span>

@@ -27,6 +27,7 @@ export default function LivePage() {
   const [showInfo, setShowInfo] = useState(true);
   const [favMenu, setFavMenu] = useState(false);
   const [full, setFull] = useState(false);
+  const [catsOpen, setCatsOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
 
@@ -241,6 +242,9 @@ export default function LivePage() {
           {/* channels */}
           <div className="flex w-full shrink-0 flex-col border-e border-white/10 bg-[#0a1322]/60 backdrop-blur-md lg:w-[330px]">
             <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
+              <button type="button" data-nav onClick={() => setCatsOpen(true)} className="focus-ring rounded-lg bg-white/10 p-1.5 text-white/85 hover:bg-white/20 lg:hidden" aria-label={t("categories")}>
+                <Icon name="grid" size={14} />
+              </button>
               <Icon name="tv" size={14} className="text-[var(--accent)]" />
               <span className="truncate text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">
                 {selCat === "all" ? t("allChannels") : selCat === "hist" ? t("channelHistory") : selCat.startsWith("fav") ? t("myFavorites") : cats.find((c) => String(c.id) === selCat)?.name || t("categories")}
@@ -367,6 +371,31 @@ export default function LivePage() {
                 )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* mobile categories drawer */}
+      {catsOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button type="button" aria-label={t("close")} onClick={() => setCatsOpen(false)} className="absolute inset-0 bg-black/65" />
+          <div className="absolute inset-y-0 start-0 flex w-[280px] flex-col overflow-y-auto border-e border-white/10 bg-[#0a1322]/95 p-2 backdrop-blur-md">
+            <div className="mb-2 flex items-center gap-2 px-2">
+              <Icon name="grid" size={14} className="text-[var(--accent)]" />
+              <span className="text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">{t("categories")}</span>
+              <span className="ms-auto" />
+              <button type="button" data-nav onClick={() => setCatsOpen(false)} className="focus-ring rounded-lg bg-white/10 p-1.5" aria-label={t("close")}><Icon name="x" size={13} /></button>
+            </div>
+            <button type="button" data-nav onClick={() => { setSelCat("all"); setCatsOpen(false); }} className={`focus-ring mb-1 rounded-lg px-3 py-2 text-start text-sm font-bold ${selCat === "all" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/80"}`}>{t("allChannels")} ({total})</button>
+            {[{ key: "fav", label: t("myFavorites") }, { key: "fav1", label: t("fav1") }, { key: "fav2", label: t("fav2") }, { key: "hist", label: t("channelHistory") }].map((f) => (
+              <button key={f.key} type="button" data-nav onClick={() => { setSelCat(f.key); setCatsOpen(false); }} className={`focus-ring mb-1 rounded-lg px-3 py-2 text-start text-sm ${selCat === f.key ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/75"}`}>{f.label}</button>
+            ))}
+            {cats.map((c) => (
+              <button key={c.id} type="button" data-nav onClick={() => { setSelCat(String(c.id)); setCatsOpen(false); }} className={`focus-ring mb-1 flex items-center justify-between rounded-lg px-3 py-2 text-start text-[13px] ${selCat === String(c.id) ? "bg-[var(--accent-soft)] font-bold text-[var(--accent)]" : "text-white/75"}`}>
+                <span className="truncate">{c.name}</span>
+                <span className="text-[10px] text-white/40">{c.count}</span>
+              </button>
+            ))}
           </div>
         </div>
       )}

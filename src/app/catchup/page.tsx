@@ -67,7 +67,7 @@ export default function CatchupPage() {
 
   return (
     <div className="flex h-screen">
-      <div className="flex w-full shrink-0 flex-col border-e border-white/10 bg-[var(--panel2)] lg:w-[300px]">
+      <div className="hidden w-[300px] shrink-0 flex-col border-e border-white/10 bg-[var(--panel2)] lg:flex">
         <div className="border-b border-white/10 p-3">
           <h1 className="mb-2 flex items-center gap-2 text-sm font-black"><Icon name="catchup" size={16} className="text-[var(--accent)]" /> {t("catchupTitle")}</h1>
           <div className="flex items-center gap-2 rounded-xl border border-[var(--accent)]/50 bg-black/30 px-3 py-2">
@@ -92,7 +92,15 @@ export default function CatchupPage() {
         </div>
       </div>
 
-      <div className="hidden min-w-0 flex-1 flex-col p-4 md:flex">
+      <div className="flex min-w-0 flex-1 flex-col p-4">
+        <div className="mb-3 lg:hidden">
+          <select data-nav value={sel?.id || ""} onChange={(e) => setSel(channels.find((c) => c.id === Number(e.target.value)) || null)} className="focus-ring w-full rounded-xl border border-white/15 bg-[#0e1a2e] px-3 py-2 text-sm">
+            <option value="">{t("channelsLoaded")}…</option>
+            {filtered.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
         {!sel ? (
           <EmptyState icon="catchup" title={t("catchupTitle")} desc={t("selectDate")} />
         ) : (

@@ -44,10 +44,33 @@ export default function SettingsPage() {
     setModal({ id: s.id });
   };
   const saveModal = async () => {
-    if (modal?.id) await api.updateSub(modal.id, form);
-    else await api.addSub(form);
+    if (modal?.id) {
+      await api.updateSub(modal.id, form);
+      setModal(null);
+      refreshSubs();
+      return;
+    }
+    const r = await api.addSub(form).catch(() => null);
     setModal(null);
-    refreshSubs();
+    await refreshSubs();
+    if (r?.item?.id) {
+      const id = r.item.id;
+      setBusy((b) => ({ ...b, [id]: "sync" }));
+      const tr = await api.testSub(id).catch(() => ({ ok: false, message: "NETWORK" }));
+      if (tr.ok) {
+        const sr = await api.syncSub(id).catch(() => ({ ok: false, counts: null as any }));
+        setMsg((m) => ({
+          ...m,
+          [id]: sr.ok
+            ? `${t("syncDone")}: ${sr.counts?.live ?? 0} ${t("channelsLoaded")}, ${sr.counts?.movie ?? 0} ${t("moviesLoaded")}, ${sr.counts?.series ?? 0} ${t("seriesLoaded")}`
+            : t("connFail"),
+        }));
+      } else {
+        setMsg((m) => ({ ...m, [id]: `${t("connFail")}: ${tr.message || ""}` }));
+      }
+      setBusy((b) => ({ ...b, [id]: "" }));
+      refreshSubs();
+    }
   };
   const runTest = async (s: Sub) => {
     setBusy((b) => ({ ...b, [s.id]: "test" }));

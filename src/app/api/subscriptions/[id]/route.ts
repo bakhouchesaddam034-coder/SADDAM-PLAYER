@@ -19,6 +19,7 @@ import {
   qualityFromName,
   isRadioEntry,
   parseXmltv,
+  parseXtreamLine,
   type SubRow,
 } from "@/lib/xtream";
 
@@ -288,7 +289,23 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const patch: Record<string, any> = {};
   if (body.name !== undefined) patch.name = String(body.name);
   if (body.type !== undefined) patch.type = body.type === "m3u" ? "m3u" : "xtream";
-  if (body.baseUrl !== undefined) patch.baseUrl = normalizeServer(String(body.baseUrl));
+  if (body.baseUrl !== undefined) {
+    let bu = normalizeServer(String(body.baseUrl));
+    const parsed = parseXtreamLine(String(body.baseUrl));
+    if (parsed.username && parsed.password && !body.username) {
+      patch.username = parsed.username;
+      patch.password = parsed.password;
+      if (parsed.baseUrl) bu = normalizeServer(parsed.baseUrl);
+      if (parsed.m3u) {
+        patch.type = "m3u";
+        if (!body.playlistUrl) patch.playlistUrl = parsed.playlistUrl;
+      }
+    } else if (parsed.m3u && parsed.playlistUrl && !body.username) {
+      patch.type = "m3u";
+      if (!body.playlistUrl) patch.playlistUrl = parsed.playlistUrl;
+    }
+    patch.baseUrl = bu;
+  }
   if (body.username !== undefined) patch.username = String(body.username);
   if (body.password !== undefined) patch.password = String(body.password);
   if (body.playlistUrl !== undefined) patch.playlistUrl = String(body.playlistUrl);

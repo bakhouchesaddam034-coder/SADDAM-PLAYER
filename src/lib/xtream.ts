@@ -47,6 +47,56 @@ export async function xtreamApi(
   }
 }
 
+/**
+ * Smart-paste: accepts a full Xtream "line"/code such as
+ *   http://host:port/get.php?username=U&password=P&type=m3u_plus&output=ts
+ *   http://host:port/username/password/
+ *   http://host:port/get.php?username=U&password=P&type=m3u&output=m3u8  (playlist)
+ * and splits it into server / username / password (+ playlist url when relevant).
+ */
+export function parseXtreamLine(raw: string): { baseUrl: string; username: string; password: string; playlistUrl: string; m3u: boolean } {
+  let u = (raw || "").trim();
+  const out = { baseUrl: "", username: "", password: "", playlistUrl: "", m3u: false };
+  if (!u) return out;
+  if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+  let url: URL;
+  try {
+    url = new URL(u);
+  } catch {
+    return out;
+  }
+  const qs = url.searchParams;
+  const hasCreds = qs.has("username") && qs.has("password");
+  const isGetPhp = /get\.php$/i.test(url.pathname) || qs.has("type") || qs.has("output");
+  if (hasCreds) {
+    out.username = qs.get("username") || "";
+    out.password = qs.get("password") || "";
+    out.baseUrl = url.origin;
+    if (/m3u/i.test(qs.get("type") || "") || /\.m3u8?$/i.test(url.pathname)) {
+      out.m3u = true;
+      out.playlistUrl = u;
+    }
+    return out;
+  }
+  // host/user/pass[/...] form
+  const segs = url.pathname.split("/").filter(Boolean);
+  if (segs.length >= 2 && !isGetPhp) {
+    out.username = decodeURIComponent(segs[0]);
+    out.password = decodeURIComponent(segs[1]);
+    out.baseUrl = url.origin;
+    return out;
+  }
+  // plain playlist url
+  if (/\.m3u8?(\?|$)/i.test(u) || /type=m3u/i.test(u)) {
+    out.m3u = true;
+    out.playlistUrl = u;
+    out.baseUrl = url.origin;
+    return out;
+  }
+  out.baseUrl = url.origin || u.replace(/\/+$/, "");
+  return out;
+}
+
 export async function testConnection(sub: SubRow): Promise<{ ok: boolean; message: string; info?: any }> {
   if (sub.type === "m3u") {
     const url = sub.playlistUrl || sub.baseUrl;

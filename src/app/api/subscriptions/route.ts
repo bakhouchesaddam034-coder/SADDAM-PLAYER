@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { subscriptions, channels, vodItems } from "@/db/schema";
 import { eq, sql, asc } from "drizzle-orm";
-import { normalizeServer } from "@/lib/xtream";
+import { normalizeServer, parseXtreamLine } from "@/lib/xtream";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +35,30 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, any>;
-  const type = body.type === "m3u" ? "m3u" : "xtream";
+  let type = body.type === "m3u" ? "m3u" : "xtream";
   const name = String(body.name || "").trim() || (type === "m3u" ? "M3U Playlist" : "Xtream Server");
-  const baseUrl = normalizeServer(String(body.baseUrl || ""));
-  const playlistUrl = String(body.playlistUrl || "").trim();
+  let baseUrl = normalizeServer(String(body.baseUrl || ""));
+  let playlistUrl = String(body.playlistUrl || "").trim();
+  let username = String(body.username || "");
+  let password = String(body.password || "");
+  // smart-paste: user may paste the whole Xtream line/code into the server field
+  const src = baseUrl || playlistUrl;
+  if (src && (!username || !password)) {
+    const parsed = parseXtreamLine(src);
+    if (parsed.username && parsed.password) {
+      username = username || parsed.username;
+      password = password || parsed.password;
+      if (parsed.baseUrl) baseUrl = normalizeServer(parsed.baseUrl);
+      if (parsed.m3u) {
+        type = "m3u";
+        playlistUrl = playlistUrl || parsed.playlistUrl;
+      }
+    } else if (parsed.m3u && parsed.playlistUrl) {
+      type = "m3u";
+      playlistUrl = playlistUrl || parsed.playlistUrl;
+      if (parsed.baseUrl) baseUrl = normalizeServer(parsed.baseUrl);
+    }
+  }
   if (type === "xtream" && (!baseUrl || !body.username || !body.password)) {
     return NextResponse.json({ error: "INCOMPLETE" }, { status: 400 });
   }
@@ -51,8 +71,8 @@ export async function POST(req: Request) {
       name,
       type,
       baseUrl,
-      username: String(body.username || ""),
-      password: String(body.password || ""),
+      username,
+      password,
       playlistUrl,
       xmltvUrl: String(body.xmltvUrl || "").trim(),
       isActive: true,
