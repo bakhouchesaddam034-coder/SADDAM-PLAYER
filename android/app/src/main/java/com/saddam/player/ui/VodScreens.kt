@@ -2,7 +2,6 @@ package com.saddam.player.ui
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.aspectRatio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn

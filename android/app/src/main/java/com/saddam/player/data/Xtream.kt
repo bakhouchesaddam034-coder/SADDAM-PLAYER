@@ -158,7 +158,7 @@ object Xtream {
     }
 
     suspend fun seriesEpisodes(sub: Sub, seriesId: String): Map<Int, List<Episode>> {
-        val out = linkedMapOf<Int, MutableList<Episode>>()
+        val out = linkedMapOf<Int, List<Episode>>()
         val json = api(sub, "get_series_info", "series_id" to seriesId)
         if (json.isBlank()) return out
         val o = JSONObject(json)

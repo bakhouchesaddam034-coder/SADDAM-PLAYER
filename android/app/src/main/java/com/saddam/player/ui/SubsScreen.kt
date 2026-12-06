@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun SubsScreen(ctx: Context) {
-    var subs by remember { mutableStateOf(Store.subs(ctx)) }
+    var subs by remember { mutableStateOf<List<Sub>>(Store.subs(ctx)) }
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Sub?>(null) }
     var busy by remember { mutableStateOf("") }
