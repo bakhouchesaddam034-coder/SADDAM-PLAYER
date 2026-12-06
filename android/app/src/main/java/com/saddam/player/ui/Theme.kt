@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -133,7 +134,7 @@ fun PillTag(text: String, gold: Boolean) {
 }
 
 @Composable
-fun Starry(modifier: Modifier = Modifier) {
+fun Starry(modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     Box(modifier.background(Color(0xFF0B1230))) {
         Canvas(Modifier.fillMaxSize()) {
             val rnd = java.util.Random(42)
@@ -144,6 +145,7 @@ fun Starry(modifier: Modifier = Modifier) {
                 drawCircle(Color.White.copy(alpha = 0.2f + rnd.nextFloat() * 0.55f), r, Offset(x, y))
             }
         }
+        content()
     }
 }
 

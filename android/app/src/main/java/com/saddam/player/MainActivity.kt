@@ -17,12 +17,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.saddam.player.ui.DownloadsScreen
 import com.saddam.player.ui.HomeScreen
 import com.saddam.player.ui.KdRail
 import com.saddam.player.ui.LiveScreen
 import com.saddam.player.ui.MoviesScreen
+import com.saddam.player.ui.RadioScreen
 import com.saddam.player.ui.RailItem
 import com.saddam.player.ui.SaddamTheme
+import com.saddam.player.ui.SearchScreen
 import com.saddam.player.ui.SeriesScreen
 import com.saddam.player.ui.Starry
 import com.saddam.player.ui.SubsScreen

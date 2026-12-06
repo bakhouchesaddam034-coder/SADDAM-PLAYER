@@ -23,8 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.ChevronDown
-import androidx.compose.material.icons.filled.ChevronUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Grid4x4
 import androidx.compose.material.icons.filled.Movie
@@ -333,7 +333,7 @@ private fun VodGrid(ctx: Context, kind: String) {
                     Box {
                         Row(Modifier.clickable { sexp = true }, verticalAlignment = Alignment.CenterVertically) {
                             Text(sortLabel(sort), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Icon(Icons.Filled.ChevronDown, null, tint = Gold, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Filled.KeyboardArrowDown, null, tint = Gold, modifier = Modifier.size(14.dp))
                         }
                         DropdownMenu(sexp, onDismissRequest = { sexp = false }) {
                             listOf("new" to "Nouveautés", "year" to "Année", "rating" to "★ Note", "name" to "A-Z").forEach { (k, l) ->
@@ -390,7 +390,7 @@ private fun VodGrid(ctx: Context, kind: String) {
                     // right edge scroll circles + page counter (KDmax)
                     Column(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(36.dp).clip(CircleShape).background(Color.Black.copy(0.55f)).border(1.dp, Color.White.copy(0.25f), CircleShape).clickable { scope.launch { gridState.animateScrollToItem(0) } }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.ChevronUp, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.KeyboardArrowUp, null, tint = Color.White, modifier = Modifier.size(16.dp))
                         }
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(0.6f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
@@ -398,7 +398,7 @@ private fun VodGrid(ctx: Context, kind: String) {
                         }
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.size(36.dp).clip(CircleShape).background(Color.Black.copy(0.55f)).border(1.dp, Color.White.copy(0.25f), CircleShape).clickable { scope.launch { gridState.scrollToItem(items.size) } }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.ChevronDown, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
