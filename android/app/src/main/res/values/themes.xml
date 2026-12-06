@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sp_bg">#0A1120</color>
+    <color name="sp_gold">#F7C81E</color>
+    <color name="ic_launcher_background">#0A1120</color>
+
+    <style name="Theme.Saddam" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sp_bg</item>
+        <item name="android:statusBarColor">@color/sp_bg</item>
+        <item name="android:navigationBarColor">@color/sp_bg</item>
+        <item name="android:colorAccent">@color/sp_gold</item>
+    </style>
+
+    <style name="Theme.Saddam.Fullscreen" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorAccent">@color/sp_gold</item>
+    </style>
+</resources>

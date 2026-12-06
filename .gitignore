@@ -35,7 +35,9 @@ next-env.d.ts
 *.keystore
 signing.properties
 
-# android build output (if wrapping with Capacitor)
-/android
+# android build output (Capacitor wrapper / gradle outputs)
+/android-out
+/android/app/build
+/android/build
 /app-release.apk
 /app-debug.apk

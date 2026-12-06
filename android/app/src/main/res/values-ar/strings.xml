@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_live">TV مباشر</string>
+    <string name="nav_movies">الأفلام</string>
+    <string name="nav_series">المسلسلات</string>
+    <string name="nav_subs">الاشتراكات</string>
+    <string name="play">تشغيل</string>
+    <string name="resume">متابعة</string>
+    <string name="favorites">المفضلة</string>
+    <string name="search_hint">بحث…</string>
+    <string name="add_sub">إضافة اشتراك</string>
+    <string name="test">اختبار</string>
+    <string name="sync">تحديث</string>
+    <string name="delete">حذف</string>
+    <string name="cancel">إلغاء</string>
+    <string name="save">حفظ</string>
+    <string name="server">عنوان السيرفر</string>
+    <string name="user">اسم المستخدم</string>
+    <string name="pass">كلمة المرور</string>
+    <string name="playlist">رابط قائمة M3U</string>
+    <string name="sub_name">الاسم</string>
+    <string name="type_xtream">Xtream Codes API</string>
+    <string name="type_m3u">M3U / M3U8</string>
+    <string name="no_subs">لا يوجد اشتراك بعد. أضف مصدراً مصرّحاً لك باستعماله.</string>
+    <string name="loading">جارٍ التحميل…</string>
+    <string name="error_net">فشل الاتصال</string>
+    <string name="ok_net">تم الاتصال</string>
+    <string name="all">الكل</string>
+    <string name="categories">التصنيفات</string>
+    <string name="seasons">المواسم</string>
+    <string name="epg_now">الآن</string>
+    <string name="epg_next">التالي</string>
+    <string name="legal">استعمل فقط المصادر التي تملك تصريحاً بها. لا يُضمَّن أي محتوى مدفوع.</string>
+</resources>
