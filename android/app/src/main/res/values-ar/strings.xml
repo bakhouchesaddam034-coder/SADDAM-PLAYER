@@ -32,4 +32,12 @@
     <string name="epg_now">الآن</string>
     <string name="epg_next">التالي</string>
     <string name="legal">استعمل فقط المصادر التي تملك تصريحاً بها. لا يُضمَّن أي محتوى مدفوع.</string>
+    <string name="featured">مميز</string>
+    <string name="more_info">مزيد من المعلومات</string>
+    <string name="pop_channels">قنوات شائعة</string>
+    <string name="pop_movies">أفلام شائعة</string>
+    <string name="fav1">المفضلة 1</string>
+    <string name="fav2">المفضلة 2</string>
+    <string name="hist_channels">سجل القنوات</string>
+    <string name="skip_intro">تجاوز</string>
 </resources>

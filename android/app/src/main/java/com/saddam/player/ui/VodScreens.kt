@@ -2,17 +2,21 @@ package com.saddam.player.ui
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,36 +46,129 @@ private fun playVod(ctx: Context, sub: Sub, v: Vod, url: String, histType: Strin
 @Composable
 fun HomeScreen(ctx: Context, nav: (Screen) -> Unit) {
     val sub = remember { Store.activeSub(ctx) }
-    val hist = remember { Store.history(ctx) }
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("SADDAM PLAYER", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black)
-        Text(stringResource(R.string.legal), color = Color2(), fontSize = 12.sp)
-        Spacer(Modifier.height(18.dp))
-        if (sub == null) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    if (sub == null) {
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
             Text(stringResource(R.string.no_subs), color = Color2())
             Spacer(Modifier.height(10.dp))
             Button(onClick = { nav(Screen.Subs) }) { Text(stringResource(R.string.add_sub)) }
-        } else {
-            Text("${sub.name} — ${Store.channels(ctx, sub.id, "live").size} live / ${Store.vods(ctx, sub.id, "movie").size} movies / ${Store.vods(ctx, sub.id, "series").size} series", color = Color2())
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { nav(Screen.Live) }) { Text(stringResource(R.string.nav_live)) }
-                Button(onClick = { nav(Screen.Movies) }) { Text(stringResource(R.string.nav_movies)) }
-                Button(onClick = { nav(Screen.Series) }) { Text(stringResource(R.string.nav_series)) }
+        }
+        return
+    }
+    val movies = remember(sub) { Store.vods(ctx, sub.id, "movie") }
+    val channels = remember(sub) { Store.channels(ctx, sub.id, "live") }
+    val featured = movies.firstOrNull { it.poster.isNotBlank() } ?: movies.firstOrNull()
+    val clock = remember(now) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(now)) }
+    val dateS = remember(now) { java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(now)) }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            // ---- hero ----
+            Box(Modifier.fillMaxWidth().height(330.dp)) {
+                AsyncImage(
+                    model = featured?.poster.orEmpty(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), androidx.compose.ui.graphics.Color.Transparent, Bg))))
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(clock, color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.width(10.dp))
+                    Text(dateS, color = Color2(), fontSize = 12.sp)
+                }
+                if (featured != null) {
+                    Column(Modifier.align(Alignment.BottomStart).padding(16.dp).fillMaxWidth(0.72f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HeroBadge(stringResource(R.string.featured), Gold)
+                            HeroBadge("FILM", Color2())
+                            if (featured.rating.isNotBlank()) HeroBadge("★ ${featured.rating}", Gold)
+                            if (featured.year.isNotBlank()) HeroBadge(featured.year, Color2())
+                            if (featured.name.contains("4K", true)) HeroBadge("4K", Gold)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(featured.name, color = androidx.compose.ui.graphics.Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, maxLines = 2)
+                        if (featured.plot.isNotBlank()) Text(featured.plot, color = Color2(), fontSize = 12.sp, maxLines = 2)
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = { playVod(ctx, sub, featured, featured.directUrl.ifBlank { Xtream.movieUrl(sub, featured.id, featured.container) }, "movie", featured.id, featured.name) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = androidx.compose.ui.graphics.Color.Black),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(50.dp)
+                            ) {
+                                Text("▶ " + stringResource(R.string.play), fontWeight = FontWeight.Black)
+                            }
+                            OutlinedButton(onClick = { nav(Screen.Movies) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50.dp)) {
+                                Text(stringResource(R.string.more_info))
+                            }
+                        }
+                    }
+                    AsyncImage(
+                        model = featured.poster,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).width(120.dp).height(170.dp).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    )
+                }
             }
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.resume), color = Gold, fontWeight = FontWeight.Black)
-            LazyColumn {
-                items(hist.take(12)) { h ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable {
-                        resumeEntry(ctx, sub, h.type, h.id, h.name, h.pos, h.url)
-                    }) {
-                        Text(h.name, modifier = Modifier.weight(1f), color = Color2())
-                        if (h.pos > 0) Text("${h.pos / 1000}s", color = Gold, fontSize = 12.sp)
+        }
+        item { SectionHead(stringResource(R.string.pop_channels)) }
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(channels.take(14)) { ch ->
+                    Column(
+                        Modifier.width(96.dp).clickable { playChannel(ctx, sub, ch) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            Modifier.size(64.dp).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AsyncImage(model = ch.icon, contentDescription = null, modifier = Modifier.fillMaxSize().padding(8.dp))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(ch.name, fontSize = 10.sp, maxLines = 1, color = Color2(), textAlign = androidx.compose.ui.text.TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
         }
+        item { SectionHead(stringResource(R.string.pop_movies)) }
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(movies.take(14)) { m ->
+                    Poster(
+                        m.poster, m.name,
+                        Modifier.width(110.dp).height(165.dp).clickable {
+                            playVod(ctx, sub, m, m.directUrl.ifBlank { Xtream.movieUrl(sub, m.id, m.container) }, "movie", m.id, m.name)
+                        }
+                    )
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+@Composable
+private fun HeroBadge(text: String, color: androidx.compose.ui.graphics.Color) {
+    Box(
+        Modifier.background(color.copy(alpha = 0.16f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .border(1.dp, color.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp, vertical = 2.dp)
+    ) { Text(text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Black) }
+}
+
+@Composable
+private fun SectionHead(text: String) {
+    Row(Modifier.padding(start = 16.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(4.dp).height(16.dp).background(Gold, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp)
     }
 }
 
