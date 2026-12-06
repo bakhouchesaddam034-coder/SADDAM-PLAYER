@@ -2,9 +2,10 @@ package com.saddam.player
 
 import android.os.Bundle
 import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
+import android.widget.ImageButton
+import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -14,9 +15,10 @@ import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
+import com.saddam.player.data.HistEntry
 import com.saddam.player.data.Store
 
-class PlayerActivity : androidx.activity.ComponentActivity() {
+class PlayerActivity : ComponentActivity() {
 
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
@@ -26,37 +28,25 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
     private var histId: String = ""
     private var resume: Long = 0
     private var retrying = false
+    private var videoIdx = -1
+    private var audioIdx = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_player)
         url = intent.getStringExtra("url") ?: ""
         title = intent.getStringExtra("title") ?: ""
         histType = intent.getStringExtra("histType") ?: "movie"
         histId = intent.getStringExtra("histId") ?: ""
         resume = intent.getLongExtra("resume", 0L)
 
-        val root = FrameLayout(this)
-        val view = PlayerView(this)
-        view.useController = true
-        view.controllerShowTimeoutMs = 3500
-        root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-
-        // overlay track buttons (quality / audio / subtitles) — remote & touch friendly
-        val bar = LinearLayout(this)
-        bar.orientation = LinearLayout.HORIZONTAL
-        val lp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-        lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
-        lp.setMargins(16, 16, 16, 16)
-        bar.layoutParams = lp
-        listOf("Q" to { cycleVideo() }, "AUD" to { cycleAudio() }, "CC" to { toggleSubs() }).forEach { (label, fn) ->
-            val b = Button(this)
-            b.text = label
-            b.isFocusable = true
-            b.setOnClickListener { fn() }
-            bar.addView(b)
-        }
-        root.addView(bar)
-        setContentView(root)
+        val pv = findViewById<PlayerView>(R.id.player_view)
+        findViewById<TextView>(R.id.title_txt).text = title
+        findViewById<TextView>(R.id.pill_title).text = title
+        findViewById<ImageButton>(R.id.back_btn).setOnClickListener { finish() }
+        findViewById<Button>(R.id.btn_quality).setOnClickListener { cycleVideo() }
+        findViewById<Button>(R.id.btn_audio).setOnClickListener { cycleAudio() }
+        findViewById<Button>(R.id.btn_subs).setOnClickListener { toggleSubs() }
 
         trackSelector = DefaultTrackSelector(this).apply {
             val maxH = Store.maxHeight(this@PlayerActivity)
@@ -64,7 +54,7 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
         }
         val p = ExoPlayer.Builder(this).setTrackSelector(trackSelector!!).build()
         player = p
-        view.player = p
+        pv.player = p
         p.setMediaItem(MediaItem.fromUri(url))
         p.playWhenReady = true
         if (resume > 1500) p.seekTo(resume)
@@ -90,14 +80,10 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
     private fun groupsOf(type: Int): List<Tracks.Group> =
         player?.currentTracks?.groups?.filter { it.type == type && it.length > 0 } ?: emptyList()
 
-    private var videoIdx = -1
-    private var audioIdx = -1
-
     private fun cycleVideo() {
         val p = player ?: return
         val groups = groupsOf(C.TRACK_TYPE_VIDEO)
-        if (groups.isEmpty()) return
-        val g = groups[0]
+        val g = groups.firstOrNull() ?: return
         val count = g.length
         if (count <= 0) return
         videoIdx = (videoIdx + 1) % count
@@ -110,8 +96,7 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
     private fun cycleAudio() {
         val p = player ?: return
         val groups = groupsOf(C.TRACK_TYPE_AUDIO)
-        if (groups.isEmpty()) return
-        val g = groups[0]
+        val g = groups.firstOrNull() ?: return
         val count = g.length
         if (count <= 0) return
         audioIdx = (audioIdx + 1) % count
@@ -132,10 +117,7 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
     override fun onStop() {
         val p = player
         if (p != null && histId.isNotEmpty()) {
-            Store.putHistory(
-                this,
-                com.saddam.player.data.HistEntry(histType, histId, title, p.currentPosition, p.duration.coerceAtLeast(0), System.currentTimeMillis(), url)
-            )
+            Store.putHistory(this, HistEntry(histType, histId, title, p.currentPosition, p.duration.coerceAtLeast(0), System.currentTimeMillis(), url))
         }
         super.onStop()
     }
@@ -145,5 +127,4 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
         player = null
         super.onDestroy()
     }
-
 }

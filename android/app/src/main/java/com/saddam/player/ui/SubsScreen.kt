@@ -32,7 +32,9 @@ fun SubsScreen(ctx: Context) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(stringResource(R.string.nav_subs), color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.weight(1f))
-            Button(onClick = { editing = null; showAdd = true }) { Text(stringResource(R.string.add_sub)) }
+            Button(onClick = { editing = null; showAdd = true }, shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp), modifier = Modifier.height(42.dp)) {
+                Text(stringResource(R.string.add_sub), maxLines = 1, fontSize = 13.sp)
+            }
         }
         Text(stringResource(R.string.legal), fontSize = 11.sp, color = Color2())
         if (msg.isNotBlank()) Text(msg, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))

@@ -1,9 +1,15 @@
 package com.saddam.player.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -12,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -74,5 +81,62 @@ fun Poster(url: String, name: String, modifier: Modifier = Modifier) {
 fun Empty(text: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text, color = Color.White.copy(alpha = 0.55f))
+    }
+}
+
+@Composable
+fun KdSection(title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+        Box(Modifier.width(4.dp).height(16.dp).clip(RoundedCornerShape(2.dp)).background(Gold))
+        Spacer(Modifier.width(8.dp))
+        Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+fun GoldPill(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+    ) { Text(text, fontWeight = FontWeight.Black, maxLines = 1) }
+}
+
+@Composable
+fun OutlinePill(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+    ) { Text(text, fontWeight = FontWeight.Bold, maxLines = 1) }
+}
+
+@Composable
+fun PillTag(text: String, gold: Boolean) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (gold) Gold else Color.White.copy(alpha = 0.12f))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Text(text, color = if (gold) Color.Black else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+fun CircleBadge(label: String, selected: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp)) {
+        Box(
+            Modifier
+                .size(58.dp)
+                .clip(CircleShape)
+                .background(if (selected) Gold.copy(alpha = 0.25f) else Color.White)
+                .border(width = 2.dp, color = if (selected) Gold else Color.Transparent, shape = CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(label.take(7), color = if (selected) Gold else Color(0xFF111111), fontSize = 9.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, fontSize = 9.sp, color = Color.White.copy(alpha = 0.75f), maxLines = 1)
     }
 }
