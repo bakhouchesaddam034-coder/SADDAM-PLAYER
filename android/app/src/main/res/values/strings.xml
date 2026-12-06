@@ -41,4 +41,14 @@
     <string name="fav2">Favorites 2</string>
     <string name="hist_channels">CHANNEL HISTORY</string>
     <string name="skip_intro">Skip</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_radio">Radio</string>
+    <string name="nav_dl">Downloads</string>
+    <string name="mes_lists">MY LISTS</string>
+    <string name="no_epg">No programme info for this channel</string>
+    <string name="key_cats">Categories</string>
+    <string name="key_items">Items</string>
+    <string name="key_open">Open</string>
+    <string name="key_back">Back</string>
+    <string name="surprise">SURPRISE!</string>
 </resources>

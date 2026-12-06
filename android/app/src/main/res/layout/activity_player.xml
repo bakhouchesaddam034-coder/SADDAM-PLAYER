@@ -13,4 +13,19 @@
         app:resize_mode="fit"
         app:show_timeout="4000"
         app:use_controller="true" />
+
+    <FrameLayout
+        android:id="@+id/overlay_list"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#CC0B1230"
+        android:visibility="gone">
+
+        <ListView
+            android:id="@+id/list_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="10dp" />
+    </FrameLayout>
 </FrameLayout>

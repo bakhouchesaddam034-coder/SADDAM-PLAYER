@@ -48,6 +48,33 @@ class PlayerActivity : ComponentActivity() {
         findViewById<Button>(R.id.btn_audio).setOnClickListener { cycleAudio() }
         findViewById<Button>(R.id.btn_subs).setOnClickListener { toggleSubs() }
 
+        // channel list overlay (live zapping inside the player)
+        val names = intent.getStringArrayListExtra("names")
+        val urls = intent.getStringArrayListExtra("urls")
+        val ids = intent.getStringArrayListExtra("ids")
+        val overlay = findViewById<android.widget.FrameLayout>(R.id.overlay_list)
+        val listBtn = findViewById<ImageButton>(R.id.btn_list)
+        if (names != null && urls != null && names.isNotEmpty()) {
+            val lv = findViewById<android.widget.ListView>(R.id.list_view)
+            lv.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_list_item_1, names)
+            lv.setOnItemClickListener { _, _, pos, _ ->
+                url = urls[pos]
+                title = names[pos]
+                if (ids != null && pos < ids.size) histId = ids[pos]
+                findViewById<TextView>(R.id.title_txt).text = title
+                findViewById<TextView>(R.id.pill_title).text = title
+                player?.setMediaItem(MediaItem.fromUri(url))
+                player?.prepare()
+                player?.playWhenReady = true
+                overlay.visibility = android.view.View.GONE
+            }
+            listBtn.setOnClickListener {
+                overlay.visibility = if (overlay.visibility == android.view.View.VISIBLE) android.view.View.GONE else android.view.View.VISIBLE
+            }
+        } else {
+            listBtn.visibility = android.view.View.GONE
+        }
+
         trackSelector = DefaultTrackSelector(this).apply {
             val maxH = Store.maxHeight(this@PlayerActivity)
             if (maxH > 0) parameters = buildUponParameters().setMaxVideoSize(Int.MAX_VALUE, maxH).build()

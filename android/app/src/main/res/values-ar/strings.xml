@@ -40,4 +40,14 @@
     <string name="fav2">المفضلة 2</string>
     <string name="hist_channels">سجل القنوات</string>
     <string name="skip_intro">تجاوز</string>
+    <string name="nav_search">البحث</string>
+    <string name="nav_radio">الراديو</string>
+    <string name="nav_dl">التحميلات</string>
+    <string name="mes_lists">قوائمي</string>
+    <string name="no_epg">لا تتوفر معلومات البرامج لهذه القناة</string>
+    <string name="key_cats">التصنيفات</string>
+    <string name="key_items">العناصر</string>
+    <string name="key_open">فتح</string>
+    <string name="key_back">رجوع</string>
+    <string name="surprise">مفاجأة!</string>
 </resources>

@@ -142,6 +142,18 @@
             android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- bottom-left channel list circle -->
+    <ImageButton
+        android:id="@+id/btn_list"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="40dp"
+        android:background="@drawable/ctrl_circle"
+        android:contentDescription="list"
+        android:src="@drawable/ic_list" />
+
     <!-- progress + times -->
     <LinearLayout
         android:layout_width="match_parent"
