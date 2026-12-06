@@ -90,19 +90,21 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
     private fun groupsOf(type: Int): List<Tracks.Group> =
         player?.currentTracks?.groups?.filter { it.type == type && it.length > 0 } ?: emptyList()
 
+    private var videoIdx = -1
+    private var audioIdx = -1
+
     private fun cycleVideo() {
         val p = player ?: return
         val groups = groupsOf(C.TRACK_TYPE_VIDEO)
         if (groups.isEmpty()) return
         val g = groups[0]
-        val heights = (0 until g.length).map { g.getTrackFormat(it).height }
-        val cur = p.trackSelectionParameters.overrides[C.TRACK_TYPE_VIDEO]?.let { o ->
-            o.trackIndices.firstOrNull()?.let { heights.getOrNull(it) }
-        } ?: 0
-        val nextIdx = ((heights.indexOf(cur) + 1) % heights.size)
+        val count = g.length
+        if (count <= 0) return
+        videoIdx = (videoIdx + 1) % count
+        val h = g.getTrackFormat(videoIdx).height
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(nextIdx))).build()
-        Toast.makeText(this, "${heights[nextIdx]}p", Toast.LENGTH_SHORT).show()
+            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(videoIdx))).build()
+        Toast.makeText(this, if (h > 0) "${h}p" else "Q${videoIdx + 1}", Toast.LENGTH_SHORT).show()
     }
 
     private fun cycleAudio() {
@@ -110,12 +112,13 @@ class PlayerActivity : androidx.activity.ComponentActivity() {
         val groups = groupsOf(C.TRACK_TYPE_AUDIO)
         if (groups.isEmpty()) return
         val g = groups[0]
-        val names = (0 until g.length).map { g.getTrackFormat(it).language ?: "track$it" }
-        val cur = p.trackSelectionParameters.overrides[C.TRACK_TYPE_AUDIO]?.trackIndices?.firstOrNull() ?: 0
-        val next = (cur + 1) % names.size
+        val count = g.length
+        if (count <= 0) return
+        audioIdx = (audioIdx + 1) % count
+        val lang = g.getTrackFormat(audioIdx).language ?: "track${audioIdx + 1}"
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(next))).build()
-        Toast.makeText(this, names[next], Toast.LENGTH_SHORT).show()
+            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(audioIdx))).build()
+        Toast.makeText(this, lang, Toast.LENGTH_SHORT).show()
     }
 
     private fun toggleSubs() {
