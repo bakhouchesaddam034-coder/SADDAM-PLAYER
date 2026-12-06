@@ -50,7 +50,9 @@ fun LiveScreen(ctx: Context) {
         }
     }
     LaunchedEffect(sel, sub) {
-        epg = if (sub != null && sel != null && sel.directUrl.isBlank()) Xtream.shortEpg(sub, sel.id) else emptyList()
+        val selNow = sel
+        val subNow = sub
+        epg = if (subNow != null && selNow != null && selNow.directUrl.isBlank()) Xtream.shortEpg(subNow, selNow.id) else emptyList()
     }
     if (sub == null) {
         Empty(stringResource(R.string.no_subs))
