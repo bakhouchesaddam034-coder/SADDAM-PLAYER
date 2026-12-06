@@ -1,0 +1,19 @@
+{
+  "name": "SADDAM PLAYER — Professional IPTV & Media Player",
+  "short_name": "SADDAM PLAYER",
+  "description": "Complete professional IPTV & media player: Live TV, Movies, Series, Catch-up, Radio, EPG.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a1120",
+  "theme_color": "#0a1120",
+  "categories": ["entertainment", "media"],
+  "icons": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

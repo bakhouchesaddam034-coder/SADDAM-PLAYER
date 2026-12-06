@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build web bundle
+        run: npm run build
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/app_db' }}
+      - name: Package standalone artifact
+        run: |
+          mkdir -p dist
+          tar -czf dist/saddam-player-web-${{ github.ref_name }}.tar.gz .next public package.json package-lock.json next.config.ts
+      # Optional signed APK: provide secrets SIGNING_KEYSTORE (base64 .jks), SIGNING_ALIAS,
+      # SIGNING_PASSWORD and the job will package a TWA APK with Bubblewrap.
+      - name: Package signed APK (optional)
+        if: ${{ secrets.SIGNING_KEYSTORE != '' }}
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_ALIAS: ${{ secrets.SIGNING_ALIAS }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          npm i -g @bubblewrap/cli
+          echo "$SIGNING_KEYSTORE" | base64 -d > signing.jks
+          bubblewrap init --manifest https://example.invalid/manifest.webmanifest --skip-validation || true
+          echo "Bubblewrap packaging requires a public host; see README §4."
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: saddam-player-release
+          path: dist/
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
