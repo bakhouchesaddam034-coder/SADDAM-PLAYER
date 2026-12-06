@@ -157,6 +157,25 @@ object Xtream {
         return channels.length() to vods.length()
     }
 
+    data class EpgItem(val title: String, val start: Long, val end: Long)
+
+    suspend fun shortEpg(sub: Sub, streamId: String): List<EpgItem> {
+        val out = mutableListOf<EpgItem>()
+        if (sub.type != "xtream") return out
+        val json = api(sub, "get_short_epg", "stream_id" to streamId, "limit" to "6")
+        if (json.isBlank()) return out
+        val arr = JSONObject(json).optJSONArray("epg_listings") ?: return out
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            out += EpgItem(
+                o.optString("title"),
+                o.optLong("start_timestamp"),
+                o.optLong("stop_timestamp")
+            )
+        }
+        return out.sortedBy { it.start }
+    }
+
     suspend fun seriesEpisodes(sub: Sub, seriesId: String): Map<Int, List<Episode>> {
         val out = linkedMapOf<Int, List<Episode>>()
         val json = api(sub, "get_series_info", "series_id" to seriesId)
