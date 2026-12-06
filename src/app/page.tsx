@@ -25,7 +25,14 @@ export default function HomePage() {
     api.home().then((d) => { setData(d); setLoading(false); }).catch(() => setLoading(false));
   }, [activeSub?.id]);
 
-  const featured: Vod | null = useMemo(() => (data?.movies?.length ? data.movies[0] : null), [data]);
+  const featList: Vod[] = useMemo(() => (data?.movies ? data.movies.slice(0, 6) : []), [data]);
+  const [fi, setFi] = useState(0);
+  useEffect(() => {
+    if (featList.length < 2) return;
+    const iv = window.setInterval(() => setFi((i) => i + 1), 9000);
+    return () => window.clearInterval(iv);
+  }, [featList.length]);
+  const featured: Vod | null = featList.length ? featList[fi % featList.length] : null;
 
   const playChannel = (ch: Channel) => {
     const url = channelStreamUrl(activeSub, ch);
@@ -110,13 +117,18 @@ export default function HomePage() {
           <div className="sp-stars absolute inset-0 bg-gradient-to-br from-[#12224a] via-[#0a1120] to-[#0a1120]" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-transparent to-[var(--bg)]/70" />
-        <div className="relative flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-10">
+        <div className="relative flex items-center gap-3 px-6 pt-4 md:px-10">
+          <span className="text-2xl font-black text-[var(--accent)]">{fmtClock(now, lang)}</span>
+          <span className="text-sm text-white/60">{fmtDate(now.getTime() / 1000, lang)}</span>
+          <span className="ms-auto flex items-center gap-2">
+            <Badge tone="gold">{activeSub.name}</Badge>
+            <Link href="/settings" data-nav className="focus-ring flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-xs font-bold text-white/80 hover:bg-black/50" aria-label={t("nav_settings")}>
+              <Icon name="settings" size={13} /> OK
+            </Link>
+          </span>
+        </div>
+        <div className="relative flex flex-col gap-4 p-6 pt-5 md:flex-row md:items-end md:justify-between md:p-10 md:pt-6">
           <div className="max-w-2xl">
-            <header className="mb-4 flex items-center gap-3">
-              <span className="text-2xl font-black text-[var(--accent)]">{fmtClock(now, lang)}</span>
-              <span className="text-sm text-white/60">{fmtDate(now.getTime() / 1000, lang)}</span>
-              <Badge tone="gold" className="ms-auto md:ms-0">{activeSub.name}</Badge>
-            </header>
             {loading ? (
               <Spinner size={30} />
             ) : featured ? (
@@ -130,13 +142,20 @@ export default function HomePage() {
                 <h1 className="text-3xl font-black sm:text-4xl">{featured.name}</h1>
                 {featured.plot && <p className="mt-2 line-clamp-2 text-sm text-white/70">{featured.plot}</p>}
                 <div className="mt-4 flex gap-2">
-                  <button type="button" data-nav onClick={() => playMovie(featured)} className="focus-ring flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-2.5 font-black text-black hover:brightness-110">
+                  <button type="button" data-nav onClick={() => playMovie(featured)} className="focus-ring flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-2.5 font-black text-black shadow-[0_0_24px_rgba(247,200,30,0.35)] hover:brightness-110">
                     <Icon name="play" size={18} filled /> {t("play")}
                   </button>
-                  <Link href="/movies" data-nav className="focus-ring flex items-center gap-2 rounded-xl border border-white/25 bg-black/30 px-5 py-2.5 font-bold text-white/85 hover:bg-black/50">
+                  <Link href="/movies" data-nav className="focus-ring flex items-center gap-2 rounded-full border border-white/30 bg-black/30 px-6 py-2.5 font-bold text-white/90 hover:bg-black/50">
                     <Icon name="info" size={18} /> {t("moreInfo")}
                   </Link>
                 </div>
+                {featList.length > 1 && (
+                  <div className="mt-4 flex gap-1.5">
+                    {featList.map((m, i) => (
+                      <button key={m.id} type="button" data-nav onClick={() => setFi(i)} aria-label={`${t("featured")} ${i + 1}`} className={`focus-ring h-1.5 rounded-full transition-all ${i === fi % featList.length ? "w-7 bg-[var(--accent)]" : "w-1.5 bg-white/30 hover:bg-white/60"}`} />
+                    ))}
+                  </div>
+                )}
               </>
             ) : (
               <EmptyState icon="film" title={t("empty")} desc={t("noSubs")} />

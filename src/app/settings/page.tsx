@@ -169,6 +169,7 @@ export default function SettingsPage() {
               <Row icon="home" label={t("simpleHome")} desc={t("simpleHomeDesc")} control={<Toggle checked={settings.simpleHome} onChange={(v) => update({ simpleHome: v })} label={t("simpleHome")} />} />
               <Row icon="info" label={t("keyHelp")} desc={t("keyHelpDesc")} control={<Toggle checked={settings.keyHelp} onChange={(v) => update({ keyHelp: v })} label={t("keyHelp")} />} />
               <Row icon="play" label={t("introToggle")} control={<Toggle checked={settings.introEnabled} onChange={(v) => update({ introEnabled: v })} label={t("introToggle")} />} />
+              <Row icon="refresh" label={t("playIntroNow")} control={<button type="button" data-nav onClick={() => window.dispatchEvent(new Event("sp-intro-replay"))} className="focus-ring flex items-center gap-2 rounded-xl border border-[var(--accent)]/60 bg-[var(--accent-soft)] px-4 py-2 text-sm font-black text-[var(--accent)] hover:brightness-110"><Icon name="play" size={14} filled /> {t("playIntroNow")}</button>} />
               <Row icon="volume" label={t("soundToggle")} control={<Toggle checked={settings.soundEnabled} onChange={(v) => update({ soundEnabled: v })} label={t("soundToggle")} />} />
             </>
           )}

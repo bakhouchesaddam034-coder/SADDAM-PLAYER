@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { Badge, ChannelLogo, EmptyState, Icon, KeyHelpBar, LiveDot, QualBadge, Spinner } from "@/components/ui";
 import Player from "@/components/Player";
 
-type Row = { id: number; name: string; icon: string; quality: string; url: string; ch?: Channel; resume?: number };
+type Row = { id: number; name: string; icon: string; quality: string; url: string; ch?: Channel };
 
 export default function LivePage() {
   const { t, lang } = useI18n();
@@ -23,8 +23,10 @@ export default function LivePage() {
   const [epg, setEpg] = useState<{ now: EpgProgramme | null; next: EpgProgramme | null; list: EpgProgramme[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [pv, setPv] = useState<"loading" | "playing" | "error">("loading");
-  const [full, setFull] = useState(false);
+  const [showPanels, setShowPanels] = useState(true);
+  const [showInfo, setShowInfo] = useState(true);
   const [favMenu, setFavMenu] = useState(false);
+  const [full, setFull] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
 
@@ -72,7 +74,7 @@ export default function LivePage() {
     };
   }, [activeSub?.id, selCat, q]);
 
-  // preview player
+  // background preview player
   useEffect(() => {
     if (!sel || !sel.url) return;
     const video = videoRef.current;
@@ -107,9 +109,6 @@ export default function LivePage() {
           }
           setPv("error");
         });
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = url;
-        video.play().catch(() => {});
       } else {
         video.src = url;
         video.play().catch(() => {});
@@ -145,19 +144,15 @@ export default function LivePage() {
     if (!sel) return;
     const itemId = sel.ch?.id || sel.id;
     const exists = favs.some((f) => f.itemType === "channel" && f.itemId === itemId && f.listName === list);
-    if (exists) {
-      await api.favRemove("channel", itemId, list);
-    } else {
-      await api.favAdd({ itemType: "channel", itemId, listName: list, name: sel.name, meta: { icon: sel.icon, quality: sel.quality, url: sel.url, subId: sel.ch?.subId || activeSub?.id || 0 } });
-    }
+    if (exists) await api.favRemove("channel", itemId, list);
+    else await api.favAdd({ itemType: "channel", itemId, listName: list, name: sel.name, meta: { icon: sel.icon, quality: sel.quality, url: sel.url, subId: sel.ch?.subId || activeSub?.id || 0 } });
     reloadFavs();
   };
 
   const zap = (dir: 1 | -1) => {
     if (!sel || !rows.length) return;
     const idx = rows.findIndex((r) => r.id === sel.id && r.name === sel.name);
-    const nextIdx = (idx + dir + rows.length) % rows.length;
-    select(rows[nextIdx]);
+    select(rows[(idx + dir + rows.length) % rows.length]);
   };
 
   const favCount = (list: string) => favs.filter((f) => f.listName === list && f.itemType === "channel").length;
@@ -173,198 +168,213 @@ export default function LivePage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-0px)] md:h-screen">
-      {/* column 1 : categories */}
-      <div className="hidden w-[240px] shrink-0 flex-col border-e border-white/10 bg-[var(--panel2)] lg:flex">
-        <div className="p-3">
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--accent)]/50 bg-black/30 px-3 py-2">
-            <Icon name="search" size={16} className="text-[var(--accent)]" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchChannels")} className="w-full bg-transparent text-sm outline-none placeholder:text-white/35" data-nav />
-          </div>
+    <div className="relative h-screen overflow-hidden bg-black">
+      {/* full-bleed background stream */}
+      <video ref={videoRef} className="absolute inset-0 h-full w-full bg-black object-contain" playsInline onPlaying={() => setPv("playing")} onError={() => setPv("error")} />
+      {!sel && <div className="sp-stars absolute inset-0 bg-gradient-to-br from-[#101c30] to-[#05080f]" />}
+      {sel && pv === "loading" && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/50"><Spinner size={40} /></div>
+      )}
+      {sel && pv === "error" && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center">
+          <Icon name="alert" size={34} className="text-rose-400" />
+          <p className="max-w-md text-sm text-white/75">{t("streamError")}</p>
+          <button type="button" data-nav onClick={() => select(sel)} className="focus-ring rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-black text-black">{t("retry")}</button>
         </div>
-        <div className="flex-1 overflow-y-auto px-2 pb-4">
-          <button type="button" data-nav onClick={() => setSelCat("all")} className={`focus-ring flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-bold ${selCat === "all" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/80 hover:bg-white/5"}`}>
-            <span>{t("allChannels")}</span>
-            <span className="text-xs text-white/45">{total}</span>
-          </button>
-          <p className="mt-3 flex items-center gap-1.5 px-3 text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">
-            <Icon name="heart" size={12} filled /> {t("myFavorites")}
-          </p>
-          {[
-            { key: "fav", label: t("myFavorites") },
-            { key: "fav1", label: t("fav1") },
-            { key: "fav2", label: t("fav2") },
-          ].map((f) => (
-            <button key={f.key} type="button" data-nav onClick={() => setSelCat(f.key)} className={`focus-ring flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm ${selCat === f.key ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/75 hover:bg-white/5"}`}>
-              <span className="flex items-center gap-2"><Icon name="heart" size={13} filled={selCat === f.key} /> {f.label}</span>
-              <span className="text-xs text-white/40">{favCount(f.key === "fav" ? "main" : f.key)}</span>
-            </button>
-          ))}
-          <button type="button" data-nav onClick={() => setSelCat("hist")} className={`focus-ring flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm ${selCat === "hist" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/75 hover:bg-white/5"}`}>
-            <span className="flex items-center gap-2"><Icon name="history" size={13} /> {t("channelHistory")}</span>
-            <span className="text-xs text-white/40">{histCount}</span>
-          </button>
-          <p className="mt-4 px-3 text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">{t("categories")}</p>
-          {cats.map((c) => (
-            <button key={c.id} type="button" data-nav onClick={() => setSelCat(String(c.id))} className={`focus-ring flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm ${selCat === String(c.id) ? "bg-[var(--accent-soft)] font-bold text-[var(--accent)]" : "text-white/75 hover:bg-white/5"}`}>
-              <span className="truncate">{c.name}</span>
-              <span className="shrink-0 text-xs text-white/40">{c.count}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
-      {/* column 2 : channels */}
-      <div className="flex w-full shrink-0 flex-col border-e border-white/10 bg-[var(--panel)]/60 lg:w-[320px]">
-        <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
-          <Icon name="tv" size={16} className="text-[var(--accent)]" />
-          <h1 className="truncate text-sm font-black">{selCat === "all" ? t("allChannels") : selCat === "hist" ? t("channelHistory") : selCat.startsWith("fav") ? t("myFavorites") : cats.find((c) => String(c.id) === selCat)?.name || t("categories")}</h1>
-          <span className="ms-auto text-xs text-white/45">{rows.length}</span>
+      {/* floating controls when panels hidden */}
+      {!showPanels && (
+        <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/70 to-transparent p-3">
+          <button type="button" data-nav onClick={() => setShowPanels(true)} className="focus-ring flex items-center gap-2 rounded-xl bg-black/50 px-3 py-2 text-sm font-bold backdrop-blur hover:bg-black/70">
+            <Icon name="list" size={16} /> {t("categories")} / {t("allChannels")}
+          </button>
+          <span className="ms-auto" />
+          <button type="button" data-nav onClick={() => setShowInfo((v) => !v)} className="focus-ring rounded-xl bg-black/50 p-2 backdrop-blur hover:bg-black/70" aria-label={t("epgGuide")}><Icon name="calendar" size={16} /></button>
+          <button type="button" data-nav onClick={() => setFull(true)} className="focus-ring rounded-xl bg-black/50 p-2 backdrop-blur hover:bg-black/70" aria-label={t("fullscreen")}><Icon name="expand" size={16} /></button>
         </div>
-        <div className="lg:hidden">
-          <div className="flex items-center gap-2 px-3 py-2">
-            <select data-nav value={selCat} onChange={(e) => setSelCat(e.target.value)} className="focus-ring w-full rounded-lg border border-white/15 bg-[#0e1a2e] px-2 py-1.5 text-xs">
-              <option value="all">{t("allChannels")}</option>
-              <option value="fav">{t("myFavorites")}</option>
-              <option value="fav1">{t("fav1")}</option>
-              <option value="fav2">{t("fav2")}</option>
-              <option value="hist">{t("channelHistory")}</option>
-              {cats.map((c) => (
-                <option key={c.id} value={String(c.id)}>{c.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="flex-1 overflow-y-auto p-2">
-          {loading ? (
-            <div className="flex justify-center p-8"><Spinner /></div>
-          ) : rows.length === 0 ? (
-            <p className="p-6 text-center text-sm text-white/45">{t("noResults")}</p>
-          ) : (
-            rows.map((r) => {
-              const active = sel?.id === r.id && sel?.name === r.name;
-              return (
-                <button key={`${r.id}-${r.name}`} type="button" data-nav onClick={() => select(r)} className={`focus-ring mb-1 flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-start transition-colors ${active ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-transparent hover:bg-white/5"}`}>
-                  <ChannelLogo src={r.icon} name={r.name} size={38} />
-                  <span className="min-w-0 flex-1">
-                    <span className="mb-0.5 flex items-center gap-1.5">
-                      <QualBadge q={r.quality} />
-                      {active && <LiveDot />}
-                    </span>
-                    <span className={`block truncate text-[13px] font-bold ${active ? "text-[var(--accent)]" : "text-white/85"}`}>{r.name}</span>
-                  </span>
-                  {active && <Icon name="play" size={16} filled className="text-[var(--accent)]" />}
+      )}
+
+      {/* translucent overlay columns (reference layout) */}
+      {showPanels && (
+        <div className="absolute inset-0 flex">
+          {/* categories */}
+          <div className="hidden w-[248px] shrink-0 flex-col border-e border-white/10 bg-[#0a1322]/70 backdrop-blur-md lg:flex">
+            <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
+              <Icon name="grid" size={14} className="text-[var(--accent)]" />
+              <span className="text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">{t("categories")}</span>
+              <span className="ms-auto text-xs font-bold text-white/60">{cats.length}</span>
+            </div>
+            <div className="p-2.5">
+              <div className="flex items-center gap-2 rounded-full border border-[var(--accent)]/50 bg-black/40 px-3 py-1.5">
+                <Icon name="search" size={14} className="text-[var(--accent)]" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchChannels")} className="w-full bg-transparent text-xs outline-none placeholder:text-white/35" data-nav />
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto px-2 pb-3">
+              <button type="button" data-nav onClick={() => setSelCat("all")} className={`focus-ring flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-bold ${selCat === "all" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/80 hover:bg-white/5"}`}>
+                <span>{t("allChannels")}</span>
+                <span className="text-xs text-white/45">{total}</span>
+              </button>
+              <p className="mt-3 flex items-center gap-1.5 px-3 text-[10px] font-black uppercase tracking-wider text-[var(--accent)]">
+                <Icon name="heart" size={11} filled /> {t("myFavorites")}
+              </p>
+              {[{ key: "fav", label: t("myFavorites") }, { key: "fav1", label: t("fav1") }, { key: "fav2", label: t("fav2") }].map((f) => (
+                <button key={f.key} type="button" data-nav onClick={() => setSelCat(f.key)} className={`focus-ring flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm ${selCat === f.key ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/75 hover:bg-white/5"}`}>
+                  <span className="flex items-center gap-2"><Icon name="heart" size={12} filled={selCat === f.key} /> {f.label}</span>
+                  <span className="text-xs text-white/40">{favCount(f.key === "fav" ? "main" : f.key)}</span>
                 </button>
-              );
-            })
-          )}
-        </div>
-      </div>
+              ))}
+              <button type="button" data-nav onClick={() => setSelCat("hist")} className={`focus-ring flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm ${selCat === "hist" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-white/75 hover:bg-white/5"}`}>
+                <span className="flex items-center gap-2"><Icon name="history" size={12} /> {t("channelHistory")}</span>
+                <span className="text-xs text-white/40">{histCount}</span>
+              </button>
+              {cats.map((c) => (
+                <button key={c.id} type="button" data-nav onClick={() => setSelCat(String(c.id))} className={`focus-ring flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-start text-[13px] ${selCat === String(c.id) ? "bg-[var(--accent-soft)] font-bold text-[var(--accent)]" : "text-white/75 hover:bg-white/5"}`}>
+                  <span className="truncate">{c.name}</span>
+                  <span className="shrink-0 text-[10px] text-white/40">{c.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
-      {/* column 3 : preview + EPG */}
-      <div className="hidden min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:flex">
-        <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-          <video ref={videoRef} className="h-full w-full object-contain" playsInline onPlaying={() => setPv("playing")} onError={() => setPv("error")} />
-          {!sel && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/50">
-              <Icon name="tv" size={40} />
-              <p className="text-sm">{t("allChannels")}</p>
-            </div>
-          )}
-          {sel && pv === "loading" && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60"><Spinner size={36} /></div>
-          )}
-          {sel && pv === "error" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 p-4 text-center">
-              <Icon name="alert" size={30} className="text-rose-400" />
-              <p className="text-xs text-white/70">{t("streamError")}</p>
-              <button type="button" data-nav onClick={() => select(sel)} className="focus-ring rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-black text-black">{t("retry")}</button>
-            </div>
-          )}
-          {sel && (
-            <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 py-2">
-              <Badge tone="pink"><LiveDot /> {t("live")}</Badge>
-              <span className="min-w-0 flex-1 truncate text-xs font-bold">{sel.name}</span>
-              <button type="button" data-nav onClick={() => zap(-1)} className="focus-ring rounded-lg bg-white/10 p-1.5 hover:bg-white/20" aria-label={t("prev")}><Icon name="prev" size={14} filled /></button>
-              <button type="button" data-nav onClick={() => zap(1)} className="focus-ring rounded-lg bg-white/10 p-1.5 hover:bg-white/20" aria-label={t("next")}><Icon name="next" size={14} filled /></button>
-              <button type="button" data-nav onClick={() => setFull(true)} className="focus-ring rounded-lg bg-white/10 p-1.5 hover:bg-white/20" aria-label={t("fullscreen")}><Icon name="expand" size={14} /></button>
-            </div>
-          )}
-        </div>
-
-        {sel && (
-          <div className="relative">
-            <button type="button" data-nav onClick={() => toggleFav("main")} className={`focus-ring flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${isFav ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-white/15 bg-white/5 text-white/85 hover:bg-white/10"}`}>
-              <Icon name="heart" size={16} filled={isFav} /> {isFav ? t("removeFav") : t("addFav")}: {sel.name}
-              <span className="ms-auto" onClick={(e) => { e.stopPropagation(); setFavMenu((v) => !v); }}>
-                <Icon name="chevD" size={14} />
+          {/* channels */}
+          <div className="flex w-full shrink-0 flex-col border-e border-white/10 bg-[#0a1322]/60 backdrop-blur-md lg:w-[330px]">
+            <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
+              <Icon name="tv" size={14} className="text-[var(--accent)]" />
+              <span className="truncate text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">
+                {selCat === "all" ? t("allChannels") : selCat === "hist" ? t("channelHistory") : selCat.startsWith("fav") ? t("myFavorites") : cats.find((c) => String(c.id) === selCat)?.name || t("categories")}
               </span>
-            </button>
-            {favMenu && (
-              <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-white/15 bg-[#0c1524] p-1 shadow-xl">
-                {["main", "fav1", "fav2"].map((l) => (
-                  <button key={l} type="button" data-nav onClick={() => { toggleFav(l); setFavMenu(false); }} className="block w-full rounded-lg px-3 py-1.5 text-start text-xs hover:bg-white/10">
-                    {l === "main" ? t("mainList") : l === "fav1" ? t("fav1") : t("fav2")}
-                  </button>
-                ))}
+              <span className="text-xs font-bold text-white/60">{rows.length}</span>
+              <span className="ms-auto" />
+              <button type="button" data-nav onClick={() => setShowPanels(false)} className="focus-ring rounded-full bg-white/10 p-1.5 text-white/80 hover:bg-white/20" aria-label={t("close")}>
+                <Icon name="x" size={14} />
+              </button>
+            </div>
+            <div className="lg:hidden">
+              <select data-nav value={selCat} onChange={(e) => setSelCat(e.target.value)} className="focus-ring m-2 w-[calc(100%-16px)] rounded-lg border border-white/15 bg-[#0e1a2e]/80 px-2 py-1.5 text-xs">
+                <option value="all">{t("allChannels")}</option>
+                <option value="fav">{t("myFavorites")}</option>
+                <option value="fav1">{t("fav1")}</option>
+                <option value="fav2">{t("fav2")}</option>
+                <option value="hist">{t("channelHistory")}</option>
+                {cats.map((c) => (<option key={c.id} value={String(c.id)}>{c.name}</option>))}
+              </select>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2">
+              {loading ? (
+                <div className="flex justify-center p-8"><Spinner /></div>
+              ) : rows.length === 0 ? (
+                <p className="p-6 text-center text-sm text-white/50">{t("noResults")}</p>
+              ) : (
+                rows.map((r) => {
+                  const active = sel?.id === r.id && sel?.name === r.name;
+                  return (
+                    <button key={`${r.id}-${r.name}`} type="button" data-nav onClick={() => select(r)} className={`focus-ring mb-1 flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-start transition-colors ${active ? "border-white/40 bg-white/25" : "border-transparent hover:bg-white/10"}`}>
+                      <ChannelLogo src={r.icon} name={r.name} size={36} />
+                      <span className="min-w-0 flex-1">
+                        <span className="mb-0.5 flex items-center gap-1.5">
+                          <QualBadge q={r.quality} />
+                          {active && <Badge tone="pink">{t("live")}</Badge>}
+                        </span>
+                        <span className={`block truncate text-[13px] font-bold ${active ? "text-white" : "text-white/85"}`}>{r.name}</span>
+                      </span>
+                      {active ? <Icon name="play" size={18} filled className="text-white" /> : <Icon name="chevR" size={14} className="text-white/40" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* right zone: video visible + overlays */}
+          <div className="relative hidden min-w-0 flex-1 md:block">
+            <div className="absolute top-3 end-3 flex gap-2">
+              <button type="button" data-nav onClick={() => setShowInfo((v) => !v)} className={`focus-ring rounded-xl p-2 backdrop-blur ${showInfo ? "bg-[var(--accent)] text-black" : "bg-black/50 text-white/85 hover:bg-black/70"}`} aria-label={t("epgGuide")}>
+                <Icon name="calendar" size={16} />
+              </button>
+              <button type="button" data-nav onClick={() => zap(-1)} className="focus-ring rounded-xl bg-black/50 p-2 text-white/85 backdrop-blur hover:bg-black/70" aria-label={t("prev")}><Icon name="prev" size={15} filled /></button>
+              <button type="button" data-nav onClick={() => zap(1)} className="focus-ring rounded-xl bg-black/50 p-2 text-white/85 backdrop-blur hover:bg-black/70" aria-label={t("next")}><Icon name="next" size={15} filled /></button>
+              <button type="button" data-nav onClick={() => setFull(true)} className="focus-ring rounded-xl bg-black/50 p-2 text-white/85 backdrop-blur hover:bg-black/70" aria-label={t("fullscreen")}><Icon name="expand" size={15} /></button>
+            </div>
+
+            {/* bottom now-playing pill (reference style) */}
+            {sel && (
+              <div className="absolute bottom-4 end-4 start-4 flex items-center gap-3 rounded-2xl border border-white/15 bg-black/55 px-3 py-2.5 backdrop-blur-md">
+                <ChannelLogo src={sel.icon} name={sel.name} size={38} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-black">{sel.name}</p>
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/15">
+                    <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: epg?.now ? `${Math.max(2, Math.min(100, ((nowSec - epg.now.start) / (epg.now.end - epg.now.start)) * 100))}%` : "100%" }} />
+                  </div>
+                </div>
+                <Badge tone="pink"><LiveDot /> {t("live")}</Badge>
+                {epg?.now && <span className="hidden max-w-[220px] truncate text-xs text-white/70 lg:block">{epg.now.title}</span>}
+              </div>
+            )}
+
+            {/* EPG / favorites drawer */}
+            {showInfo && (
+              <div className="absolute inset-y-0 end-0 w-[330px] space-y-2.5 overflow-y-auto border-s border-white/10 bg-[#0a1322]/75 p-3 backdrop-blur-md">
+                {sel && (
+                  <div className="relative">
+                    <button type="button" data-nav onClick={() => toggleFav("main")} className={`focus-ring flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold ${isFav ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-white/20 bg-white/5 text-white/85 hover:bg-white/10"}`}>
+                      <Icon name="heart" size={15} filled={isFav} /> <span className="truncate">{isFav ? t("removeFav") : t("addFav")}: {sel.name}</span>
+                    </button>
+                    <button type="button" data-nav onClick={() => setFavMenu((v) => !v)} className="focus-ring absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-white/60 hover:bg-white/10" aria-label={t("moveFav")}>
+                      <Icon name="chevD" size={14} />
+                    </button>
+                    {favMenu && (
+                      <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-white/15 bg-[#0c1524] p-1 shadow-xl">
+                        {["main", "fav1", "fav2"].map((l) => (
+                          <button key={l} type="button" data-nav onClick={() => { toggleFav(l); setFavMenu(false); }} className="block w-full rounded-lg px-3 py-1.5 text-start text-xs hover:bg-white/10">
+                            {l === "main" ? t("mainList") : l === "fav1" ? t("fav1") : t("fav2")}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
+                  {epg?.now ? (
+                    <>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-[var(--accent)]">{t("nowPlaying")}</p>
+                      <p className="mt-1 text-sm font-bold">{epg.now.title}</p>
+                      <p className="text-[11px] text-white/55">{fmtTime(epg.now.start, lang)} — {fmtTime(epg.now.end, lang)}</p>
+                      {epg.now.description && <p className="mt-1.5 line-clamp-3 text-[11px] text-white/60">{epg.now.description}</p>}
+                    </>
+                  ) : (
+                    <p className="text-xs text-white/50">{sel ? t("noEpg") : t("epgGuide")}</p>
+                  )}
+                </div>
+                {epg?.next && (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-cyan-300">{t("nextProgram")}</p>
+                    <p className="mt-1 text-sm font-bold">{epg.next.title}</p>
+                    <p className="text-[11px] text-white/55">{fmtTime(epg.next.start, lang)} — {fmtTime(epg.next.end, lang)}</p>
+                  </div>
+                )}
+                {!!epg?.list?.length && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {epg.list.slice(0, 6).map((p) => (
+                      <div key={p.id} className="rounded-xl border border-white/10 bg-white/[0.05] p-2.5">
+                        <p className="text-[11px] font-black text-[var(--accent)]">{fmtTime(p.start, lang)}</p>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] font-bold text-white/85">{p.title}</p>
+                        {p.category && <p className="mt-1 truncate text-[9px] uppercase tracking-wide text-white/40">{p.category}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
-
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-          {epg?.now ? (
-            <>
-              <p className="text-[11px] font-black uppercase tracking-wider text-[var(--accent)]">{t("nowPlaying")}</p>
-              <p className="mt-1 text-base font-bold">{epg.now.title}</p>
-              <p className="text-xs text-white/55">{fmtTime(epg.now.start, lang)} — {fmtTime(epg.now.end, lang)}</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.max(0, Math.min(100, ((nowSec - epg.now.start) / (epg.now.end - epg.now.start)) * 100))}%` }} />
-              </div>
-              {epg.now.description && <p className="mt-2 line-clamp-3 text-xs text-white/60">{epg.now.description}</p>}
-            </>
-          ) : (
-            <p className="text-sm text-white/50">{sel ? t("noEpg") : t("epgGuide")}</p>
-          )}
         </div>
-
-        {epg?.next && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-            <p className="text-[11px] font-black uppercase tracking-wider text-cyan-300">{t("nextProgram")}</p>
-            <p className="mt-1 text-sm font-bold">{epg.next.title}</p>
-            <p className="text-xs text-white/55">{fmtTime(epg.next.start, lang)} — {fmtTime(epg.next.end, lang)}</p>
-          </div>
-        )}
-
-        {!!epg?.list?.length && (
-          <div>
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-white/70"><Icon name="calendar" size={12} /> {t("epgGuide")}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {epg.list.slice(0, 6).map((p) => (
-                <div key={p.id} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                  <p className="text-xs font-black text-[var(--accent)]">{fmtTime(p.start, lang)}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs font-bold text-white/85">{p.title}</p>
-                  {p.category && <p className="mt-1 truncate text-[10px] uppercase tracking-wide text-white/40">{p.category}</p>}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      )}
 
       {settings?.keyHelp && <KeyHelpBar />}
 
       {full && sel && (
-        <Player
-          open
-          title={sel.name}
-          url={sel.url}
-          kind="live"
-          icon={sel.icon}
-          onClose={() => setFull(false)}
-          onPrev={() => zap(-1)}
-          onNext={() => zap(1)}
-        />
+        <Player open title={sel.name} url={sel.url} kind="live" icon={sel.icon} onClose={() => setFull(false)} onPrev={() => zap(-1)} onNext={() => zap(1)} />
       )}
     </div>
   );

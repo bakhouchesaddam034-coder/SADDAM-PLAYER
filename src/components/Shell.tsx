@@ -8,6 +8,8 @@ import { Icon, Logo } from "./ui";
 import Intro from "./Intro";
 import InstallPrompt from "./InstallPrompt";
 
+let introShownThisTab = false;
+
 const NAV: { href: string; icon: string; key: DictKey }[] = [
   { href: "/search", icon: "search", key: "nav_search" },
   { href: "/", icon: "home", key: "nav_home" },
@@ -27,8 +29,16 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const { settings } = useApp();
   const [intro, setIntro] = useState(false);
-  const [introResolved, setIntroResolved] = useState(false);
+  const [introResolved, setIntroResolved] = useState(true);
   useSpatialNav(true);
+
+  // play the intro once per tab launch (like a real app splash), plus manual replay
+  useEffect(() => {
+    if (!introShownThisTab) setIntro(true);
+    const onReplay = () => setIntro(true);
+    window.addEventListener("sp-intro-replay", onReplay);
+    return () => window.removeEventListener("sp-intro-replay", onReplay);
+  }, []);
 
   useEffect(() => {
     if (settings && settings.lang && settings.lang !== lang) setLang(settings.lang as any);
@@ -36,10 +46,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, [settings?.lang]);
 
   useEffect(() => {
-    if (!settings) return;
-    const seen = sessionStorage.getItem("sp_intro_seen");
-    setIntro(settings.introEnabled && !seen);
-    setIntroResolved(true);
+    if (settings && !settings.introEnabled) setIntro(false);
   }, [settings]);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -50,7 +57,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <Intro
           sound={settings?.soundEnabled !== false}
           onDone={() => {
-            sessionStorage.setItem("sp_intro_seen", "1");
+            introShownThisTab = true;
             setIntro(false);
           }}
         />
