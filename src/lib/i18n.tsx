@@ -238,6 +238,8 @@ const ar = {
   downloadSourceHint: "حزمة المشروع كاملة (tar.gz) لرفعها إلى GitHub أو بناء APK منها.",
   noApkYet: "لا يوجد APK مبني داخل هذه البيئة: يتطلب Android SDK ومفتاح توقيع. نفّذه عبر GitHub Actions (release.yml) أو محلياً بـ Bubblewrap كما في README.",
   playIntroNow: "تشغيل المقدمة الآن",
+  downloadApk: "تحميل APK (هاتف + Android TV)",
+  downloadApkHint: "ملف مثبت جاهز مبني في GitHub Actions من الكود الأصلي (Media3 ExoPlayer).",
 };
 
 export type DictKey = keyof typeof ar;
@@ -479,6 +481,8 @@ const fr: Record<DictKey, string> = {
   downloadSourceHint: "Archive complète du projet (tar.gz) pour GitHub ou build APK.",
   noApkYet: "Aucun APK construit ici : nécessite le SDK Android et une clé de signature. Utilisez GitHub Actions (release.yml) ou Bubblewrap (README).",
   playIntroNow: "Jouer l'intro maintenant",
+  downloadApk: "Télécharger l'APK (téléphone + Android TV)",
+  downloadApkHint: "Installateur prêt, construit dans GitHub Actions depuis le code natif (Media3 ExoPlayer).",
 };
 
 const en: Record<DictKey, string> = {
@@ -718,6 +722,8 @@ const en: Record<DictKey, string> = {
   downloadSourceHint: "Full project archive (tar.gz) to push to GitHub or build an APK from.",
   noApkYet: "No APK is built in this environment: it requires the Android SDK and a signing key. Run it via GitHub Actions (release.yml) or locally with Bubblewrap as documented in README.",
   playIntroNow: "Play intro now",
+  downloadApk: "Download APK (phone + Android TV)",
+  downloadApkHint: "Ready installer built in GitHub Actions from the native code (Media3 ExoPlayer).",
 };
 
 const dicts = { ar, fr, en };

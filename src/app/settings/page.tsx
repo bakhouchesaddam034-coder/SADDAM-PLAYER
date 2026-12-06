@@ -250,6 +250,16 @@ export default function SettingsPage() {
               />
               <Row
                 icon="download"
+                label={t("downloadApk")}
+                desc={t("downloadApkHint")}
+                control={
+                  <a data-nav download href="/downloads/saddam-player-v1.0.0-debug.apk" className="focus-ring flex shrink-0 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-black text-black hover:brightness-110">
+                    <Icon name="download" size={15} /> APK
+                  </a>
+                }
+              />
+              <Row
+                icon="download"
                 label={t("downloadSource")}
                 desc={t("downloadSourceHint")}
                 control={
